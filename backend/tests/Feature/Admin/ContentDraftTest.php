@@ -69,49 +69,50 @@ it('validates the complete draft payload', function (): void {
         ]);
 });
 
-it('creates professor content already approved without a second review', function (): void {
+it('allows a professor to create a draft', function (): void {
     $professor = adminUserWithCanonicalRole(AdminRole::REVIEWER);
     $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
 
-    $response = $this->actingAs($professor, 'sanctum')->postJson('/api/v1/admin/contents', [
-        'title' => 'Prevenção e saúde integral',
-        'summary' => 'Orientações educativas revisadas pela professora autora.',
-        'body' => 'Conteúdo educativo com indicação de atendimento profissional.',
-        'category_id' => $category->id,
-    ]);
-
-    $response
+    $this->actingAs($professor, 'sanctum')
+        ->postJson('/api/v1/admin/contents', [
+            'title' => 'Prevenção e cuidado',
+            'summary' => 'Resumo educativo para salvar depois.',
+            'body' => 'Conteúdo educativo em elaboração.',
+            'category_id' => $category->id,
+        ])
         ->assertCreated()
-        ->assertJsonPath('data.status', EducationalContent::APPROVED)
-        ->assertJsonPath('data.author_id', $professor->id)
-        ->assertJsonPath('data.reviewed_by', $professor->id)
-        ->assertJsonPath('data.approved_by', $professor->id)
-        ->assertJsonPath('data.submitted_by', null);
-
-    $contentId = $response->json('data.id');
-
-    $this->assertDatabaseHas('editorial_audit_events', [
-        'content_id' => $contentId,
-        'actor_id' => $professor->id,
-        'action' => 'content_created',
-        'new_status' => EducationalContent::APPROVED,
-    ]);
+        ->assertJsonPath('data.status', EducationalContent::DRAFT)
+        ->assertJsonPath('data.author_id', $professor->id);
 });
 
-it('creates admin content already approved without a second review', function (): void {
+it('allows an admin to create a draft', function (): void {
     $admin = adminUserWithCanonicalRole(AdminRole::ADMIN);
-    $category = ContentCategory::create(['name' => 'Bem-estar', 'slug' => 'bem-estar']);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
 
-    $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/contents', [
-        'title' => 'Bem-estar e autocuidado',
-        'summary' => 'Orientações educativas aprovadas pela administradora autora.',
-        'body' => 'Conteúdo educativo que não substitui atendimento profissional.',
-        'category_id' => $category->id,
-    ])
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/contents', [
+            'title' => 'Prevenção e cuidado',
+            'summary' => 'Resumo educativo para salvar depois.',
+            'body' => 'Conteúdo educativo em elaboração.',
+            'category_id' => $category->id,
+        ])
         ->assertCreated()
-        ->assertJsonPath('data.status', EducationalContent::APPROVED)
-        ->assertJsonPath('data.author_id', $admin->id)
-        ->assertJsonPath('data.reviewed_by', $admin->id)
-        ->assertJsonPath('data.approved_by', $admin->id)
-        ->assertJsonPath('data.submitted_by', null);
+        ->assertJsonPath('data.status', EducationalContent::DRAFT)
+        ->assertJsonPath('data.author_id', $admin->id);
+});
+
+
+it('creates and updates drafts mentioning pregnancy and ovulation', function (): void {
+    $author = adminUserWithCanonicalRole(AdminRole::AUTHOR);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+    $payload = [
+        'title' => 'Pílula do dia seguinte e gravidez',
+        'summary' => 'Informações sobre ovulação e fertilidade 👀',
+        'body' => '<p><strong>Prevenção de gravidez 🎀</strong></p>',
+        'category_id' => $category->id,
+    ];
+    $response = $this->actingAs($author, 'sanctum')
+        ->postJson('/api/v1/admin/contents', $payload)->assertCreated();
+    $this->patchJson('/api/v1/admin/contents/'.$response->json('data.id'), $payload)
+        ->assertOk()->assertJsonPath('data.title', $payload['title']);
 });

@@ -12,7 +12,7 @@ class ReviewContentRequest extends FormRequest
         $content = $this->route('content');
 
         return $content instanceof EducationalContent
-            && ($this->user()?->can('review', $content) ?? false);
+            && ($this->user()?->can($this->isApproving() ? 'approve' : 'review', $content) ?? false);
     }
 
     public function rules(): array
@@ -44,5 +44,10 @@ class ReviewContentRequest extends FormRequest
     private function isRequestingAdjustments(): bool
     {
         return $this->route()?->getName() === 'api.v1.admin.contents.request-adjustments';
+    }
+
+    private function isApproving(): bool
+    {
+        return $this->route()?->getName() === 'api.v1.admin.contents.approve';
     }
 }

@@ -697,6 +697,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/EducationalContent'
+  /contents/images:
+    post:
+      summary: Envia imagem para uso em rascunho ainda não salvo
+      tags: [Contents]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Imagem enviada
+  /contents/{id}/images:
+    post:
+      summary: Envia imagem para conteúdo existente
+      tags: [Contents]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Imagem enviada
   /contents/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -771,7 +813,7 @@ paths:
                 $ref: '#/components/schemas/EducationalContent'
   /contents/{id}/approve:
     post:
-      summary: Aprova conteúdo Em revisão
+      summary: Professora ou Admin aprova conteúdo Em revisão ou Rascunho
       tags: [Editorial Workflow]
       security:
         - bearerAuth: []

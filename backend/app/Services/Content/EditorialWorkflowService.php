@@ -54,6 +54,24 @@ class EditorialWorkflowService
         );
     }
 
+    public function approveDraft(EducationalContent $content, User $actor, ?string $comment = null): EducationalContent
+    {
+        return $this->transitionAndNotify(
+            content: $content,
+            actor: $actor,
+            expectedState: EducationalContent::DRAFT,
+            newState: EducationalContent::APPROVED,
+            action: 'approved',
+            attributes: [
+                'reviewed_by' => $actor->id,
+                'reviewed_at' => now(),
+                'approved_by' => $actor->id,
+                'approved_at' => now(),
+            ],
+            comment: $comment,
+        );
+    }
+
     public function requestAdjustments(EducationalContent $content, User $actor, string $comment): EducationalContent
     {
         return $this->transitionAndNotify(

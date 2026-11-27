@@ -11,9 +11,8 @@ use App\Http\Controllers\Api\V1\Admin\ContentRevisionController as AdminContentR
 use App\Http\Controllers\Api\V1\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Api\V1\Admin\EditorialActionController;
 use App\Http\Controllers\Api\V1\Admin\LifeStageController;
-use App\Http\Controllers\Api\V1\Admin\ReminderController;
-use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
 use App\Http\Controllers\Api\V1\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Api\V1\Admin\RolePermissionController;
 use App\Http\Controllers\Api\V1\Admin\SymptomController as AdminSymptomController;
 use App\Http\Controllers\Api\V1\Admin\TaxonomyController;
 use App\Http\Controllers\Api\V1\Mobile\AuthController as MobileAuthController;
@@ -74,6 +73,7 @@ Route::prefix('v1/admin')->name('api.v1.admin.')->group(function (): void {
         Route::delete('symptoms/{symptom}', [AdminSymptomController::class, 'destroy'])->name('symptoms.destroy');
         Route::get('contents', [AdminContentController::class, 'index'])->name('contents.index');
         Route::post('contents', [AdminContentController::class, 'store'])->name('contents.store');
+        Route::post('contents/images', [ContentImageController::class, 'store'])->name('contents.images.store-unassigned');
         Route::post('contents/{content}/images', [ContentImageController::class, 'store'])->name('contents.images.store');
         Route::get('contents/{content}', [AdminContentController::class, 'show'])->name('contents.show');
         Route::patch('contents/{content}', [AdminContentController::class, 'update'])->name('contents.update');

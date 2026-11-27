@@ -65,11 +65,9 @@ export default function ContentEditorPage() {
     return () => { mounted = false; };
   }, [editingId]);
 
-  const isEditable = !content
-    || content.status === "draft"
-    || (hasAdminRole("admin") && content.status !== "archived")
-    || (hasAdminRole("reviewer_professor") && content.author_id === currentUser?.id && content.status === "approved");
+  const isEditable = !content || content.status === "draft";
   const canSubmitReview = content?.status === "draft" && hasAdminRole("academic_author");
+  const canApproveDraft = content?.status === "draft" && (hasAdminRole("reviewer_professor") || hasAdminRole("admin"));
   const canReview = content?.status === "in_review" && (hasAdminRole("reviewer_professor") || hasAdminRole("admin"));
   const saveLabel = editingId
     ? "Salvar alterações"
@@ -119,6 +117,19 @@ export default function ContentEditorPage() {
     }
   }
 
+  async function handleApproveDraft() {
+    if (!content) return;
+    setIsSaving(true);
+    setError(null);
+    try {
+      setContent(await approveContent(content.id));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Não foi possível aprovar o rascunho.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   async function handleReviewDecision(decision: ReviewDecision, comment?: string) {
     if (!content) return;
     setIsSaving(true);
@@ -156,7 +167,7 @@ export default function ContentEditorPage() {
       <form className="space-y-5 rounded border bg-card p-5" onSubmit={handleSubmit}>
         <div className="grid gap-2"><Label htmlFor="title">Título</Label><Input id="title" disabled={!isEditable} value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required /></div>
         <div className="grid gap-2"><Label htmlFor="summary">Resumo</Label><Textarea id="summary" disabled={!isEditable} value={form.summary} onChange={(event) => setForm({ ...form, summary: event.target.value })} required /></div>
-        <div className="grid gap-2"><Label id="body-label" htmlFor="body">Conteúdo educativo</Label><RichTextEditor key={editingId ?? "novo"} id="body" labelledBy="body-label" contentId={content?.id ?? null} disabled={!isEditable} value={form.body} onChange={(body) => setForm({ ...form, body })} /></div>
+        <div className="grid gap-2"><Label id="body-label" htmlFor="body">Conteúdo educativo</Label><RichTextEditor key={editingId ?? "novo"} id="body" labelledBy="body-label" disabled={!isEditable} value={form.body} onChange={(body) => setForm({ ...form, body })} /></div>
         <div className="grid gap-2"><Label htmlFor="category">Categoria</Label><select id="category" disabled={!isEditable} className="h-10 rounded-md border bg-background px-3" value={form.category_id || ""} onChange={(event) => setForm({ ...form, category_id: Number(event.target.value) })} required><option value="" disabled>Selecione uma categoria</option>{taxonomies.categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></div>
 
         <fieldset disabled={!isEditable} className="space-y-2"><legend className="font-medium">Fases da vida</legend><div className="grid gap-2 sm:grid-cols-2">{taxonomies.life_stages.map((stage) => <label key={stage.id} className="flex items-center gap-2 rounded border p-3"><input type="checkbox" checked={form.life_stage_ids.includes(stage.id)} onChange={() => toggleId("life_stage_ids", stage.id)} />{stage.name}</label>)}</div></fieldset>
@@ -166,6 +177,7 @@ export default function ContentEditorPage() {
           <Button asChild type="button" variant="outline"><Link to="/conteudos">Voltar</Link></Button>
           {isEditable ? <Button type="submit" disabled={isSaving || isLoading || !form.category_id}><Save className="mr-2 h-4 w-4" />{isSaving ? "Salvando..." : saveLabel}</Button> : null}
           {canSubmitReview ? <Button type="button" disabled={isSaving} onClick={() => void handleSubmitReview()}><Send className="mr-2 h-4 w-4" />Enviar para revisão</Button> : null}
+          {canApproveDraft ? <Button type="button" disabled={isSaving} onClick={() => void handleApproveDraft()}>Aprovar rascunho</Button> : null}
           {canReview ? <Button type="button" disabled={isSaving} onClick={() => setReviewDialogOpen(true)}>Registrar revisão</Button> : null}
         </div>
       </form>

@@ -89,3 +89,52 @@ it('requires an editorial comment when requesting adjustments', function (): voi
         ->assertUnprocessable()
         ->assertJsonValidationErrors('comment');
 });
+
+it('allows a professor to approve a draft directly', function (): void {
+    $author = adminUserWithCanonicalRole(AdminRole::AUTHOR);
+    $professor = adminUserWithCanonicalRole(AdminRole::REVIEWER);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+    $content = EducationalContent::create([
+        'title' => 'Prevenção e cuidado',
+        'slug' => 'prevencao-e-cuidado',
+        'summary' => 'Resumo educativo.',
+        'body' => 'Conteúdo educativo.',
+        'category_id' => $category->id,
+        'status' => EducationalContent::DRAFT,
+        'author_id' => $author->id,
+    ]);
+
+    $this->actingAs($professor, 'sanctum')
+        ->postJson("/api/v1/admin/contents/{$content->id}/approve")
+        ->assertOk()
+        ->assertJsonPath('data.status', EducationalContent::APPROVED)
+        ->assertJsonPath('data.approved_by', $professor->id);
+
+    $this->assertDatabaseHas('editorial_audit_events', [
+        'content_id' => $content->id,
+        'action' => 'approved',
+        'previous_status' => EducationalContent::DRAFT,
+        'new_status' => EducationalContent::APPROVED,
+    ]);
+});
+
+it('allows an admin to approve a draft directly', function (): void {
+    $author = adminUserWithCanonicalRole(AdminRole::AUTHOR);
+    $admin = adminUserWithCanonicalRole(AdminRole::ADMIN);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+    $content = EducationalContent::create([
+        'title' => 'Prevenção e cuidado',
+        'slug' => 'prevencao-e-cuidado',
+        'summary' => 'Resumo educativo.',
+        'body' => 'Conteúdo educativo.',
+        'category_id' => $category->id,
+        'status' => EducationalContent::DRAFT,
+        'author_id' => $author->id,
+    ]);
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson("/api/v1/admin/contents/{$content->id}/approve")
+        ->assertOk()
+        ->assertJsonPath('data.status', EducationalContent::APPROVED)
+        ->assertJsonPath('data.approved_by', $admin->id);
+});

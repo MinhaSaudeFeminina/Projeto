@@ -119,6 +119,8 @@ frontend/
 
 ## Technical Decisions
 
+- Por solicitação de 2026-11-26, não aplicar listas de palavras ou bloqueios por tema aos textos administrativos. Menções a gravidez, ovulação e outros assuntos não impedem cadastro, edição ou exibição; a adequação do conteúdo é tratada no fluxo editorial.
+
 - Usar namespace REST `/api/v1/admin` para todos os endpoints deste incremento.
 - Usar autenticação administrativa revogável com token/sessão compatível com Laravel; credenciais e tokens nunca aparecem em logs.
 - Usar Policies, Form Requests e middleware no Laravel para aplicar permissões no backend.

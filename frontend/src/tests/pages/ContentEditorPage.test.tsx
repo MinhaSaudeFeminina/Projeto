@@ -106,3 +106,37 @@ test("allows a reviewer to approve content from the detail page", async () => {
   await waitFor(() => expect(approveContent).toHaveBeenCalledWith(7, undefined));
   window.localStorage.clear();
 });
+
+test("allows an admin to approve a draft directly", async () => {
+  window.localStorage.setItem("msf_admin_token", "token");
+  window.localStorage.setItem("msf_admin_user", JSON.stringify({
+    id: 4,
+    name: "Administradora",
+    email: "admin@example.com",
+    roles: ["admin"],
+  }));
+  vi.mocked(getAdminContent).mockResolvedValue({
+    id: 8,
+    title: "Saúde no climatério",
+    slug: "saude-no-climaterio",
+    summary: "Orientações educativas.",
+    body: "Conteúdo em rascunho.",
+    status: "draft",
+    category_id: 1,
+    category: { id: 1, name: "Saúde íntima" },
+    life_stages: [],
+    age_ranges: [],
+    updated_at: "2026-08-24T00:00:00Z",
+  });
+
+  render(
+    <MemoryRouter initialEntries={["/conteudos/8"]}>
+      <Routes><Route path="/conteudos/:id" element={<ContentEditorPage />} /></Routes>
+    </MemoryRouter>,
+  );
+
+  fireEvent.click(await screen.findByRole("button", { name: "Aprovar rascunho" }));
+
+  await waitFor(() => expect(approveContent).toHaveBeenLastCalledWith(8));
+  window.localStorage.clear();
+});

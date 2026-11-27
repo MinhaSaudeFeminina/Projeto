@@ -28,7 +28,9 @@ class EditorialActionController extends Controller
     public function approve(ReviewContentRequest $request, EducationalContent $content, EditorialWorkflowService $workflow): JsonResponse
     {
         return response()->json([
-            'data' => $workflow->approve($content, $request->user(), $request->validated('comment')),
+            'data' => $content->status === EducationalContent::DRAFT
+                ? $workflow->approveDraft($content, $request->user(), $request->validated('comment'))
+                : $workflow->approve($content, $request->user(), $request->validated('comment')),
         ]);
     }
 

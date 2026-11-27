@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('obsolete health scope is removed without affecting unrelated content', function (): void {
+test('historical scope migration preserves all health topics', function (): void {
     $author = User::factory()->create(['user_type' => 'admin_user']);
     $excludedStage = LifeStage::create([
         'key' => 'gestacao',
@@ -51,8 +51,8 @@ test('obsolete health scope is removed without affecting unrelated content', fun
     $migration = require database_path('migrations/2026_08_27_000426_remove_obsolete_health_scope.php');
     $migration->up();
 
-    $this->assertDatabaseMissing('life_stages', ['id' => $excludedStage->id]);
-    $this->assertDatabaseMissing('educational_contents', ['id' => $excludedContent->id]);
+    $this->assertDatabaseHas('life_stages', ['id' => $excludedStage->id]);
+    $this->assertDatabaseHas('educational_contents', ['id' => $excludedContent->id]);
     $this->assertDatabaseHas('life_stages', ['id' => $allowedStage->id]);
     $this->assertDatabaseHas('educational_contents', ['id' => $allowedContent->id]);
 });

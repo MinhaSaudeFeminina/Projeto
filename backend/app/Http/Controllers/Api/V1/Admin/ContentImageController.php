@@ -12,8 +12,8 @@ class ContentImageController extends Controller
 {
     public function store(
         StoreContentImageRequest $request,
-        EducationalContent $content,
         EditorialImageStorage $storage,
+        ?EducationalContent $content = null,
     ): JsonResponse {
         return response()->json([
             'data' => ['url' => $storage->store($request->file('image'))],
