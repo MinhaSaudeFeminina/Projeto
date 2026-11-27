@@ -11,8 +11,11 @@ class StoreContentImageRequest extends FormRequest
     {
         $content = $this->route('content');
 
-        return $content instanceof EducationalContent
-            && ($this->user()?->can('update', $content) ?? false);
+        if ($content instanceof EducationalContent) {
+            return $this->user()?->can('update', $content) ?? false;
+        }
+
+        return $this->user()?->can('create', EducationalContent::class) ?? false;
     }
 
     public function rules(): array

@@ -149,7 +149,7 @@ test("uploads a pasted image and inserts the managed URL into the document", asy
     return (
       <>
         <span id="body-label">Conteúdo educativo</span>
-        <RichTextEditor id="body" labelledBy="body-label" value={value} onChange={setValue} contentId={10} uploadImage={uploadImage} />
+        <RichTextEditor id="body" labelledBy="body-label" value={value} onChange={setValue} uploadImage={uploadImage} />
         <output data-testid="html">{value}</output>
       </>
     );
@@ -161,6 +161,6 @@ test("uploads a pasted image and inserts the managed URL into the document", asy
 
   fireEvent.paste(editor, { clipboardData: { files: [image], getData: () => "" } });
 
-  await waitFor(() => expect(uploadImage).toHaveBeenCalledWith(10, image));
+  await waitFor(() => expect(uploadImage).toHaveBeenCalledWith(image));
   await waitFor(() => expect(screen.getByTestId("html").textContent).toContain('<img src="http://localhost:8000/storage/editorial-images/sinais.png" alt="Imagem educativa">'));
 });

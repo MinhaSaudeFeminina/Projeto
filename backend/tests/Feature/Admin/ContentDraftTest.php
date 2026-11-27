@@ -3,6 +3,7 @@
 use App\Models\AdminRole;
 use App\Models\AgeRange;
 use App\Models\ContentCategory;
+use App\Models\EducationalContent;
 use App\Models\LifeStage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
@@ -66,4 +67,52 @@ it('validates the complete draft payload', function (): void {
             'life_stage_ids.0',
             'age_range_ids.0',
         ]);
+});
+
+it('allows a professor to create a draft', function (): void {
+    $professor = adminUserWithCanonicalRole(AdminRole::REVIEWER);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+
+    $this->actingAs($professor, 'sanctum')
+        ->postJson('/api/v1/admin/contents', [
+            'title' => 'Prevenção e cuidado',
+            'summary' => 'Resumo educativo para salvar depois.',
+            'body' => 'Conteúdo educativo em elaboração.',
+            'category_id' => $category->id,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.status', EducationalContent::DRAFT)
+        ->assertJsonPath('data.author_id', $professor->id);
+});
+
+it('allows an admin to create a draft', function (): void {
+    $admin = adminUserWithCanonicalRole(AdminRole::ADMIN);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+
+    $this->actingAs($admin, 'sanctum')
+        ->postJson('/api/v1/admin/contents', [
+            'title' => 'Prevenção e cuidado',
+            'summary' => 'Resumo educativo para salvar depois.',
+            'body' => 'Conteúdo educativo em elaboração.',
+            'category_id' => $category->id,
+        ])
+        ->assertCreated()
+        ->assertJsonPath('data.status', EducationalContent::DRAFT)
+        ->assertJsonPath('data.author_id', $admin->id);
+});
+
+
+it('creates and updates drafts mentioning pregnancy and ovulation', function (): void {
+    $author = adminUserWithCanonicalRole(AdminRole::AUTHOR);
+    $category = ContentCategory::create(['name' => 'Prevenção', 'slug' => 'prevencao']);
+    $payload = [
+        'title' => 'Pílula do dia seguinte e gravidez',
+        'summary' => 'Informações sobre ovulação e fertilidade 👀',
+        'body' => '<p><strong>Prevenção de gravidez 🎀</strong></p>',
+        'category_id' => $category->id,
+    ];
+    $response = $this->actingAs($author, 'sanctum')
+        ->postJson('/api/v1/admin/contents', $payload)->assertCreated();
+    $this->patchJson('/api/v1/admin/contents/'.$response->json('data.id'), $payload)
+        ->assertOk()->assertJsonPath('data.title', $payload['title']);
 });

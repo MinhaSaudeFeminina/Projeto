@@ -1,5 +1,4 @@
 import { apiRequest } from "@/services/api/client";
-import { isTextAvailableOnWeb } from "@/services/webContentScope";
 import { getAdminToken } from "@/state/adminAuthStore";
 
 export type AdminNotification = {
@@ -27,14 +26,7 @@ function authOptions() {
 
 export async function listAdminNotifications(): Promise<AdminNotificationResponse> {
   const response = await apiRequest<AdminNotificationResponse>("/admin/notifications", {}, authOptions());
-  const data = response.data.filter((notification) =>
-    isTextAvailableOnWeb(notification.title, notification.message, notification.action_url),
-  );
-
-  return {
-    data,
-    meta: { unread_count: data.filter((notification) => notification.read_at === null).length },
-  };
+  return response;
 }
 
 export function markAdminNotificationRead(notificationId: number): Promise<void> {

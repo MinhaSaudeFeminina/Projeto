@@ -20,7 +20,7 @@ class EducationalContentPolicy
 
     public function create(User $user): bool
     {
-        return $user->hasAnyAdminRole([AdminRole::AUTHOR, AdminRole::ADMIN]);
+        return $user->hasAnyAdminRole([AdminRole::AUTHOR, AdminRole::REVIEWER, AdminRole::ADMIN]);
     }
 
     public function update(User $user, EducationalContent $content): bool
@@ -29,19 +29,27 @@ class EducationalContentPolicy
             return $content->status !== EducationalContent::ARCHIVED;
         }
 
-        return $user->hasAdminRole(AdminRole::AUTHOR)
+        return $user->hasAnyAdminRole([AdminRole::AUTHOR, AdminRole::REVIEWER])
             && $content->author_id === $user->id
             && $content->status === EducationalContent::DRAFT;
     }
 
     public function submit(User $user, EducationalContent $content): bool
     {
-        return $content->status === EducationalContent::DRAFT && $this->update($user, $content);
+        return $content->status === EducationalContent::DRAFT
+            && $user->hasAdminRole(AdminRole::AUTHOR)
+            && $content->author_id === $user->id;
     }
 
     public function review(User $user, EducationalContent $content): bool
     {
         return $content->status === EducationalContent::IN_REVIEW
+            && $user->hasAnyAdminRole([AdminRole::REVIEWER, AdminRole::ADMIN]);
+    }
+
+    public function approve(User $user, EducationalContent $content): bool
+    {
+        return in_array($content->status, [EducationalContent::DRAFT, EducationalContent::IN_REVIEW], true)
             && $user->hasAnyAdminRole([AdminRole::REVIEWER, AdminRole::ADMIN]);
     }
 

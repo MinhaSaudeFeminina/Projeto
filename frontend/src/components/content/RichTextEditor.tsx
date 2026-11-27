@@ -11,7 +11,6 @@ type RichTextEditorProps = {
   /** Id do elemento que rotula o editor; `label htmlFor` não associa contenteditable. */
   labelledBy: string;
   value: string;
-  contentId?: number | null;
   disabled?: boolean;
   uploadImage?: typeof uploadContentImage;
   onChange: (html: string) => void;
@@ -55,7 +54,7 @@ const toolbarButtonClass =
  * Editor de texto rico do conteúdo educativo. O valor trafega como HTML, com o
  * mesmo conjunto de tags aceito pelo sanitizador do backend.
  */
-export function RichTextEditor({ id, labelledBy, value, contentId = null, disabled = false, uploadImage = uploadContentImage, onChange }: RichTextEditorProps) {
+export function RichTextEditor({ id, labelledBy, value, disabled = false, uploadImage = uploadContentImage, onChange }: RichTextEditorProps) {
   /** Último HTML emitido daqui; o pai apenas o devolve como `value`. */
   const lastEmittedRef = useRef(value);
   const editorRef = useRef<Editor | null>(null);
@@ -99,11 +98,11 @@ export function RichTextEditor({ id, labelledBy, value, contentId = null, disabl
       },
       handlePaste: (_view, event) => {
         const image = Array.from(event.clipboardData?.files ?? []).find((file) => ["image/jpeg", "image/png", "image/webp"].includes(file.type));
-        if (!image || disabled || !contentId || isUploadingImage) return false;
+        if (!image || disabled || isUploadingImage) return false;
         event.preventDefault();
         setUploadError(null);
         setIsUploadingImage(true);
-        void uploadImage(contentId, image)
+        void uploadImage(image)
           .then(({ url }) => editorRef.current?.chain().focus().setImage({ src: url, alt: "Imagem educativa" }).run())
           .catch((caught: Error) => setUploadError(caught.message || "Não foi possível enviar a imagem."))
           .finally(() => setIsUploadingImage(false));
@@ -224,7 +223,6 @@ export function RichTextEditor({ id, labelledBy, value, contentId = null, disabl
           <Redo2 className="h-4 w-4" />
         </button>
       </div>
-      {!contentId && !disabled ? <p className="border-b px-3 py-2 text-xs text-muted-foreground">Salve o rascunho antes de colar imagens.</p> : null}
       {isUploadingImage ? <p role="status" className="border-b px-3 py-2 text-xs text-muted-foreground">Enviando imagem…</p> : null}
       {uploadError ? <p role="alert" className="border-b px-3 py-2 text-xs text-destructive">{uploadError}</p> : null}
       <EditorContent editor={editor} />

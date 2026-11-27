@@ -42,6 +42,19 @@ it('stores an image pasted into an owned draft and returns an absolute URL', fun
         ->and(Storage::disk('public')->exists($path))->toBeTrue();
 });
 
+it('stores an image before the draft exists', function (): void {
+    Storage::fake('public');
+    $author = adminUserWithCanonicalRole(AdminRole::AUTHOR);
+
+    $response = $this->actingAs($author, 'sanctum')
+        ->post('/api/v1/admin/contents/images', [
+            'image' => UploadedFile::fake()->image('sinais.png', 640, 480),
+        ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.url', fn (string $url): bool => str_starts_with($url, 'http://'));
+});
+
 it('blocks an author from uploading an image to another author draft', function (): void {
     Storage::fake('public');
     $owner = adminUserWithCanonicalRole(AdminRole::AUTHOR);
